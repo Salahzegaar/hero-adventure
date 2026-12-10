@@ -1,0 +1,32 @@
+# Gradle
+.gradle/
+build/
+*/build/
+!src/main/assets/
+
+# Local configuration
+local.properties
+.gradle/
+
+# IDE
+.idea/
+*.iml
+*.iws
+*.ipr
+
+# OS
+.DS_Store
+Thumbs.db
+
+# APK
+*.apk
+*.aar
+
+# Keystore
+*.jks
+*.keystore
+
+# Temporary
+*.log
+*.tmp
+*.temp
