@@ -1,11 +1,11 @@
 apply plugin: "com.android.application"
 
-configurations {
-    natives
-}
-
 android {
     namespace "com.hero.adventure"
+
+    configurations {
+        natives
+    }
     compileSdk 34
     // buildToolsVersion is managed by AGP, removing to avoid warning
 
