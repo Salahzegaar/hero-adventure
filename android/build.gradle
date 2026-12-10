@@ -2,12 +2,7 @@ apply plugin: "com.android.application"
 
 android {
     namespace "com.hero.adventure"
-
-    configurations {
-        natives
-    }
     compileSdk 34
-    // buildToolsVersion is managed by AGP, removing to avoid warning
 
     defaultConfig {
         applicationId "com.hero.adventure"
@@ -40,30 +35,31 @@ android {
         exclude 'META-INF/robovm/ios/robovm.xml'
     }
 
-    // Add extracted native libs to jniLibs
     sourceSets {
         main {
             jniLibs.srcDirs = ['libs']
         }
     }
 
-    // Task to extract native libraries from natives configuration
     task copyAndroidNatives() {
         doLast {
-            configurations.natives.files.each { jar ->
-                def outputDir = file("libs")
-                copy {
-                    from zipTree(jar)
-                    into outputDir
-                    include "**/*.so"
-                    // Preserve the ABI directory structure: armeabi-v7a/libgdx.so -> libs/armeabi-v7a/libgdx.so
-                    eachFile { fileDetails ->
-                        def path = fileDetails.path
-                        def matcher = path =~ /([^/]+)\/([^/]+\.so)$/
-                        if (matcher.matches()) {
-                            def abi = matcher[0][1]
-                            def fileName = matcher[0][2]
-                            fileDetails.path = abi + '/' + fileName
+            def outputDir = file("libs")
+            outputDir.mkdirs()
+            
+            configurations.runtimeClasspath.files.each { jar ->
+                if (jar.name.contains("gdx-platform") || jar.name.contains("gdx-box2d-platform")) {
+                    copy {
+                        from zipTree(jar)
+                        into outputDir
+                        include "**/*.so"
+                        eachFile { fileDetails ->
+                            def path = fileDetails.path
+                            def matcher = path =~ /([^/]+)\/([^/]+\.so)$/
+                            if (matcher.matches()) {
+                                def abi = matcher[0][1]
+                                def fileName = matcher[0][2]
+                                fileDetails.path = abi + '/' + fileName
+                            }
                         }
                     }
                 }
@@ -71,7 +67,6 @@ android {
         }
     }
 
-    // Make native lib extraction run before merging JNI libs
     tasks.withType(com.android.build.gradle.tasks.MergeJniLibFolders).configureEach { task ->
         task.dependsOn copyAndroidNatives
     }
@@ -82,14 +77,11 @@ dependencies {
     implementation "com.badlogicgames.gdx:gdx:$gdxVersion"
     implementation "com.badlogicgames.gdx:gdx-backend-android:$gdxVersion"
     
-    // Native libraries for gdx-platform (arm64-v8a and armeabi-v7a only)
-    natives "com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-armeabi-v7a"
-    natives "com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-arm64-v8a"
+    runtimeOnly "com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-arm64-v8a"
+    runtimeOnly "com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-armeabi-v7a"
     
-    // Native libraries for gdx-box2d-platform (arm64-v8a and armeabi-v7a only)
-    natives "com.badlogicgames.gdx:gdx-box2d-platform:$gdxVersion:natives-armeabi-v7a"
-    natives "com.badlogicgames.gdx:gdx-box2d-platform:$gdxVersion:natives-arm64-v8a"
+    runtimeOnly "com.badlogicgames.gdx:gdx-box2d-platform:$gdxVersion:natives-arm64-v8a"
+    runtimeOnly "com.badlogicgames.gdx:gdx-box2d-platform:$gdxVersion:natives-armeabi-v7a"
     
-    // MaterialComponents for Theme.MaterialComponents.DayNight.NoActionBar
     implementation "com.google.android.material:material:1.12.0"
 }
