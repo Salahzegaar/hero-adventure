@@ -32,6 +32,9 @@ jobs:
       - name: Make gradlew executable
         run: chmod +x gradlew
 
+      - name: Verify Gradle wrapper version
+        run: ./gradlew --version
+
       - name: Build Debug APK
         run: ./gradlew :android:assembleDebug --no-daemon
 

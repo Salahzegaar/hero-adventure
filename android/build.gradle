@@ -3,7 +3,7 @@ apply plugin: "com.android.application"
 android {
     namespace "com.hero.adventure"
     compileSdk 34
-    buildToolsVersion "33.0.1"
+    // buildToolsVersion is managed by AGP, removing to avoid warning
 
     defaultConfig {
         applicationId "com.hero.adventure"
@@ -41,4 +41,6 @@ dependencies {
     implementation "com.badlogicgames.gdx:gdx-box2d-platform:$gdxVersion:natives-arm64-v8a"
     implementation "com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-armeabi-v7a"
     implementation "com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-arm64-v8a"
+    // MaterialComponents for Theme.MaterialComponents.DayNight.NoActionBar
+    implementation "com.google.android.material:material:1.12.0"
 }
