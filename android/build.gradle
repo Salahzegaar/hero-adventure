@@ -1,5 +1,9 @@
 apply plugin: "com.android.application"
 
+configurations {
+    natives
+}
+
 android {
     namespace "com.hero.adventure"
     compileSdk 34
@@ -32,20 +36,61 @@ android {
     packagingOptions {
         exclude 'META-INF/robovm/ios/robovm.xml'
     }
+
+    // Add extracted native libs to jniLibs
+    sourceSets {
+        main {
+            jniLibs.srcDirs = ['libs']
+        }
+    }
+
+    // Task to extract native libraries from natives configuration
+    task copyAndroidNatives() {
+        doLast {
+            configurations.natives.files.each { jar ->
+                def outputDir = file("libs")
+                copy {
+                    from zipTree(jar)
+                    into outputDir
+                    include "**/*.so"
+                    // Preserve the ABI directory structure: armeabi-v7a/libgdx.so -> libs/armeabi-v7a/libgdx.so
+                    eachFile { fileDetails ->
+                        def path = fileDetails.path
+                        def matcher = path =~ /([^/]+)\/([^/]+\.so)$/
+                        if (matcher.matches()) {
+                            def abi = matcher[0][1]
+                            def fileName = matcher[0][2]
+                            fileDetails.path = abi + '/' + fileName
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Make native lib extraction run before merging JNI libs
+    tasks.withType(com.android.build.gradle.tasks.MergeJniLibFolders).configureEach { task ->
+        task.dependsOn copyAndroidNatives
+    }
 }
 
 dependencies {
     implementation project(":core")
     implementation "com.badlogicgames.gdx:gdx:$gdxVersion"
     implementation "com.badlogicgames.gdx:gdx-backend-android:$gdxVersion"
-    implementation "com.badlogicgames.gdx:gdx-box2d-platform:$gdxVersion:natives-armeabi-v7a"
-    implementation "com.badlogicgames.gdx:gdx-box2d-platform:$gdxVersion:natives-arm64-v8a"
-    implementation "com.badlogicgames.gdx:gdx-box2d-platform:$gdxVersion:natives-x86"
-    implementation "com.badlogicgames.gdx:gdx-box2d-platform:$gdxVersion:natives-x86_64"
-    implementation "com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-armeabi-v7a"
-    implementation "com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-arm64-v8a"
-    implementation "com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-x86"
-    implementation "com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-x86_64"
+    
+    // Native libraries for gdx-platform
+    natives "com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-armeabi-v7a"
+    natives "com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-arm64-v8a"
+    natives "com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-x86"
+    natives "com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-x86_64"
+    
+    // Native libraries for gdx-box2d-platform
+    natives "com.badlogicgames.gdx:gdx-box2d-platform:$gdxVersion:natives-armeabi-v7a"
+    natives "com.badlogicgames.gdx:gdx-box2d-platform:$gdxVersion:natives-arm64-v8a"
+    natives "com.badlogicgames.gdx:gdx-box2d-platform:$gdxVersion:natives-x86"
+    natives "com.badlogicgames.gdx:gdx-box2d-platform:$gdxVersion:natives-x86_64"
+    
     // MaterialComponents for Theme.MaterialComponents.DayNight.NoActionBar
     implementation "com.google.android.material:material:1.12.0"
 }
